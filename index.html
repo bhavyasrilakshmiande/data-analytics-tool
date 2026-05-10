@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Data Analytics Tool</title>
+  <title>Advanced Data Analytics Tool</title>
 
   <!-- Chart.js -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
@@ -25,7 +25,7 @@
 
     body.dark{
       background:#121212;
-      color:#fff;
+      color:white;
     }
 
     .container{
@@ -36,39 +36,40 @@
 
     h1{
       text-align:center;
-      margin-bottom:20px;
+      margin-bottom:25px;
       font-size:38px;
     }
 
-    .top-controls{
-      display:flex;
-      flex-wrap:wrap;
+    .controls{
+      display:grid;
+      grid-template-columns:repeat(auto-fit,minmax(200px,1fr));
       gap:15px;
-      justify-content:center;
-      margin-bottom:20px;
+      margin-bottom:25px;
     }
 
-    input, select, button{
-      padding:10px 15px;
+    input,
+    select,
+    button{
+      padding:12px;
       border:none;
-      border-radius:8px;
+      border-radius:10px;
       font-size:16px;
     }
 
     input[type="file"]{
-      background:#fff;
+      background:white;
     }
 
     body.dark input,
     body.dark select{
-      background:#1e1e1e;
-      color:#fff;
+      background:#1f1f1f;
+      color:white;
     }
 
     button{
-      cursor:pointer;
       background:#007bff;
       color:white;
+      cursor:pointer;
       transition:0.3s;
     }
 
@@ -97,7 +98,6 @@
 
     .card h2{
       margin-bottom:10px;
-      font-size:20px;
     }
 
     .table-container{
@@ -130,6 +130,10 @@
       cursor:pointer;
     }
 
+    tr:hover{
+      background:rgba(0,123,255,0.1);
+    }
+
     .charts{
       display:grid;
       grid-template-columns:repeat(auto-fit,minmax(300px,1fr));
@@ -153,18 +157,13 @@
     }
 
     @media(max-width:768px){
+
       h1{
         font-size:28px;
       }
 
-      .top-controls{
-        flex-direction:column;
-      }
-
-      button,
-      input,
-      select{
-        width:100%;
+      .controls{
+        grid-template-columns:1fr;
       }
     }
   </style>
@@ -174,9 +173,11 @@
 
   <div class="container">
 
-    <h1>📊 Data Analytics Tool</h1>
+    <h1>📊 Data Analytics Dashboard</h1>
 
-    <div class="top-controls">
+    <!-- Controls -->
+    <div class="controls">
+
       <input type="file" id="csvFile" accept=".csv">
 
       <input type="text" id="searchInput" placeholder="Search data...">
@@ -190,10 +191,12 @@
       <button onclick="toggleDarkMode()">🌙 Dark Mode</button>
 
       <button onclick="exportReport()">📥 Export Report</button>
+
     </div>
 
-    <!-- Statistics -->
+    <!-- Stats -->
     <div class="stats">
+
       <div class="card">
         <h2>Total Rows</h2>
         <p id="totalRows">0</p>
@@ -208,26 +211,32 @@
         <h2>Filtered Rows</h2>
         <p id="filteredRows">0</p>
       </div>
+
     </div>
 
     <!-- Table -->
     <div class="table-container">
+
       <table id="dataTable">
+
         <thead></thead>
+
         <tbody></tbody>
+
       </table>
+
     </div>
 
     <!-- Charts -->
     <div class="charts">
 
       <div class="chart-card">
-        <h2>Bar Chart</h2>
+        <h2>📈 Bar Chart</h2>
         <canvas id="barChart"></canvas>
       </div>
 
       <div class="chart-card">
-        <h2>Pie Chart</h2>
+        <h2>🥧 Pie Chart</h2>
         <canvas id="pieChart"></canvas>
       </div>
 
@@ -236,83 +245,120 @@
   </div>
 
   <script>
-    let originalData = [];
-    let filteredData = [];
-    let headers = [];
+
+    // Default Sample Data
+    let headers = ["Month", "Sales"];
+
+    let originalData = [
+      ["January", "120"],
+      ["February", "180"],
+      ["March", "250"],
+      ["April", "300"],
+      ["May", "270"],
+      ["June", "350"],
+      ["July", "150"],
+      ["August", "320"]
+    ];
+
+    let filteredData = [...originalData];
+
     let sortDirection = true;
 
     let barChart;
     let pieChart;
 
-    const csvFile = document.getElementById("csvFile");
     const tableHead = document.querySelector("#dataTable thead");
     const tableBody = document.querySelector("#dataTable tbody");
 
-    csvFile.addEventListener("change", handleCSV);
+    // Initial Load
+    populateFilterOptions();
 
-    document.getElementById("searchInput")
-      .addEventListener("input", applyFilters);
+    renderTable(headers, filteredData);
 
-    document.getElementById("filterValue")
-      .addEventListener("input", applyFilters);
+    updateStats();
 
-    function handleCSV(event){
+    generateCharts();
+
+    // CSV Upload
+    document.getElementById("csvFile")
+      .addEventListener("change", function(event){
+
       const file = event.target.files[0];
 
-      if(!file) return;
+      if(!file){
+        alert("No file selected");
+        return;
+      }
 
       const reader = new FileReader();
 
       reader.onload = function(e){
-        const text = e.target.result;
-        parseCSV(text);
+
+        const text = e.target.result.trim();
+
+        const rows = text.split("\n");
+
+        headers = rows[0].split(",");
+
+        originalData = rows.slice(1).map(row => row.split(","));
+
+        filteredData = [...originalData];
+
+        populateFilterOptions();
+
+        renderTable(headers, filteredData);
+
+        updateStats();
+
+        generateCharts();
+
       };
 
       reader.readAsText(file);
-    }
 
-    function parseCSV(text){
-      const rows = text.trim().split("\n");
+    });
 
-      headers = rows[0].split(",");
+    // Search
+    document.getElementById("searchInput")
+      .addEventListener("input", applyFilters);
 
-      originalData = rows.slice(1).map(row => row.split(","));
-
-      filteredData = [...originalData];
-
-      populateFilterOptions();
-
-      renderTable(headers, filteredData);
-
-      updateStats();
-
-      generateCharts();
-    }
+    // Filter
+    document.getElementById("filterValue")
+      .addEventListener("input", applyFilters);
 
     function populateFilterOptions(){
-      const filterColumn = document.getElementById("filterColumn");
 
-      filterColumn.innerHTML = `<option value="">Filter Column</option>`;
+      const filterColumn =
+        document.getElementById("filterColumn");
 
-      headers.forEach((header, index)=>{
-        filterColumn.innerHTML += `
-          <option value="${index}">${header}</option>
-        `;
+      filterColumn.innerHTML =
+        `<option value="">Filter Column</option>`;
+
+      headers.forEach((header,index)=>{
+
+        filterColumn.innerHTML +=
+          `<option value="${index}">${header}</option>`;
+
       });
 
       filterColumn.addEventListener("change", applyFilters);
+
     }
 
-    function renderTable(headers, data){
+    // Render Table
+    function renderTable(headers,data){
+
       tableHead.innerHTML = "";
+
       tableBody.innerHTML = "";
 
       let headRow = "<tr>";
 
-      headers.forEach((header, index)=>{
-        headRow += `
-          <th onclick="sortTable(${index})">${header}</th>
-        `;
+      headers.forEach((header,index)=>{
+
+        headRow +=
+          `<th onclick="sortTable(${index})">${header}</th>`;
+
       });
 
       headRow += "</tr>";
@@ -320,38 +366,51 @@
       tableHead.innerHTML = headRow;
 
       data.forEach(row=>{
+
         let rowHTML = "<tr>";
 
         row.forEach(cell=>{
+
           rowHTML += `<td>${cell}</td>`;
+
         });
 
         rowHTML += "</tr>";
 
         tableBody.innerHTML += rowHTML;
+
       });
+
     }
 
+    // Search + Filter
     function applyFilters(){
-      const searchText = document.getElementById("searchInput")
+
+      const searchText =
+        document.getElementById("searchInput")
         .value.toLowerCase();
 
-      const filterColumn = document.getElementById("filterColumn")
-        .value;
+      const filterColumn =
+        document.getElementById("filterColumn").value;
 
-      const filterValue = document.getElementById("filterValue")
+      const filterValue =
+        document.getElementById("filterValue")
         .value.toLowerCase();
 
       filteredData = originalData.filter(row=>{
 
-        const matchesSearch = row.some(cell =>
+        const matchesSearch = row.some(cell=>
           cell.toLowerCase().includes(searchText)
         );
 
-        const matchesFilter = filterColumn === "" ||
-          row[filterColumn].toLowerCase().includes(filterValue);
+        const matchesFilter =
+          filterColumn === "" ||
+          row[filterColumn]
+          .toLowerCase()
+          .includes(filterValue);
 
         return matchesSearch && matchesFilter;
+
       });
 
       renderTable(headers, filteredData);
@@ -359,50 +418,69 @@
       updateStats();
 
       generateCharts();
+
     }
 
+    // Sort
     function sortTable(columnIndex){
+
       filteredData.sort((a,b)=>{
 
         if(sortDirection){
-          return a[columnIndex].localeCompare(b[columnIndex], undefined, {
-            numeric:true
-          });
+
+          return a[columnIndex]
+            .localeCompare(
+              b[columnIndex],
+              undefined,
+              {numeric:true}
+            );
+
         }else{
-          return b[columnIndex].localeCompare(a[columnIndex], undefined, {
-            numeric:true
-          });
+
+          return b[columnIndex]
+            .localeCompare(
+              a[columnIndex],
+              undefined,
+              {numeric:true}
+            );
+
         }
+
       });
 
       sortDirection = !sortDirection;
 
       renderTable(headers, filteredData);
+
     }
 
+    // Statistics
     function updateStats(){
-      document.getElementById("totalRows").textContent =
-        originalData.length;
 
-      document.getElementById("totalCols").textContent =
-        headers.length;
+      document.getElementById("totalRows")
+        .textContent = originalData.length;
 
-      document.getElementById("filteredRows").textContent =
-        filteredData.length;
+      document.getElementById("totalCols")
+        .textContent = headers.length;
+
+      document.getElementById("filteredRows")
+        .textContent = filteredData.length;
+
     }
 
+    // Charts
     function generateCharts(){
 
-      if(headers.length === 0) return;
+      const labels =
+        filteredData.map(row=>row[0]);
 
-      const labels = filteredData.map(row => row[0]);
+      const values =
+        filteredData.map(row=>
+          Number(row[1]) || 0
+        );
 
-      const values = filteredData.map(row =>
-        Number(row[1]) || Math.floor(Math.random()*100)
-      );
-
-      // Destroy old charts
       if(barChart) barChart.destroy();
+
       if(pieChart) pieChart.destroy();
 
       // Bar Chart
@@ -413,7 +491,7 @@
           data:{
             labels:labels,
             datasets:[{
-              label:"Values",
+              label:"Sales",
               data:values,
               backgroundColor:[
                 "#ff6384",
@@ -422,8 +500,10 @@
                 "#4bc0c0",
                 "#9966ff",
                 "#ff9f40",
-                "#00d084"
-              ]
+                "#00d084",
+                "#ff5e78"
+              ],
+              borderRadius:8
             }]
           },
           options:{
@@ -448,7 +528,8 @@
                 "#4bc0c0",
                 "#9966ff",
                 "#ff9f40",
-                "#00d084"
+                "#00d084",
+                "#ff5e78"
               ]
             }]
           },
@@ -457,16 +538,21 @@
           }
         }
       );
+
     }
 
+    // Dark Mode
     function toggleDarkMode(){
+
       document.body.classList.toggle("dark");
+
     }
 
+    // Export Report
     function exportReport(){
 
       let report = `
-Data Analytics Report
+DATA ANALYTICS REPORT
 
 Total Rows: ${originalData.length}
 Total Columns: ${headers.length}
@@ -477,20 +563,26 @@ Filtered Rows: ${filteredData.length}
       report += headers.join(", ") + "\n";
 
       filteredData.forEach(row=>{
+
         report += row.join(", ") + "\n";
+
       });
 
-      const blob = new Blob([report], {
-        type:"text/plain"
-      });
+      const blob = new Blob(
+        [report],
+        {type:"text/plain"}
+      );
 
-      const link = document.createElement("a");
+      const link =
+        document.createElement("a");
 
-      link.href = URL.createObjectURL(blob);
+      link.href =
+        URL.createObjectURL(blob);
 
       link.download = "report.txt";
 
       link.click();
+
     }
 
   </script>
